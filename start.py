@@ -45,12 +45,15 @@ def check_environment():
         logger.error(f"Arquivos ausentes: {missing_files}")
         return False
     
-    # Verificar variáveis de ambiente
-    port = os.environ.get('PORT', '10000')
+    # Verificar variáveis de ambiente de forma segura
+    port_raw = os.environ.get('PORT', '10000')
+    port_clean = ''.join(filter(str.isdigit, str(port_raw)))
+    port_display = port_clean if port_clean else '10000'
+    
     secret_key = os.environ.get('SECRET_KEY', 'default')
     flask_env = os.environ.get('FLASK_ENV', 'production')
     
-    logger.info(f"Porta: {port}")
+    logger.info(f"Porta detectada: {port_display}")
     logger.info(f"Environment: {flask_env}")
     logger.info(f"Secret Key: {'✅ Configurado' if secret_key != 'default' else '⚠️  Usando padrão'}")
     
@@ -88,8 +91,23 @@ def main():
             # Continuar mesmo com erro no banco para debug
             logger.warning("⚠️  Continuando sem inicialização do banco")
         
-        # Configurar servidor
-        port = int(os.environ.get('PORT', 10000))
+        # Configurar servidor com tratamento robusto de porta
+        def get_port():
+            """Obtém a porta de forma segura"""
+            try:
+                port_env = os.environ.get('PORT', '10000')
+                # Remove espaços e caracteres extras
+                port_clean = ''.join(filter(str.isdigit, str(port_env)))
+                if port_clean:
+                    return int(port_clean)
+                else:
+                    logger.warning("⚠️  PORT inválida, usando padrão 10000")
+                    return 10000
+            except (ValueError, TypeError) as e:
+                logger.warning(f"⚠️  Erro ao processar PORT: {e}, usando padrão 10000")
+                return 10000
+        
+        port = get_port()
         host = '0.0.0.0'
         debug = os.environ.get('FLASK_ENV') != 'production'
         

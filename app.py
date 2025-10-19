@@ -678,7 +678,14 @@ if __name__ == '__main__':
     # Configuração para produção vs desenvolvimento
     import os
     debug_mode = os.environ.get('FLASK_ENV') != 'production'
-    port = int(os.environ.get('PORT', 5000))
+    
+    # Tratamento robusto da porta
+    try:
+        port_env = os.environ.get('PORT', '5000')
+        port_clean = ''.join(filter(str.isdigit, str(port_env)))
+        port = int(port_clean) if port_clean else 5000
+    except (ValueError, TypeError):
+        port = 5000
     
     print(f"🔗 Acesse: http://localhost:{port}")
     app.run(debug=debug_mode, host='0.0.0.0', port=port)
