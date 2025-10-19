@@ -1,64 +1,123 @@
 #!/usr/bin/env python3
 """
-Script de inicialização para deploy no Render
+Script de inicialização otimizado para Render
+ÂMAGO Aromas - Deploy em Produção
 """
 
 import os
 import sys
 import logging
+from pathlib import Path
 
-# Configurar logging básico
+# Configurar logging robusto para produção
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[logging.StreamHandler(sys.stdout)]
 )
+
 logger = logging.getLogger(__name__)
+
+def check_environment():
+    """Verifica o ambiente e dependências"""
+    logger.info("🔍 Verificando ambiente de produção...")
+    
+    # Verificar versão do Python
+    python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    logger.info(f"Python: {python_version}")
+    
+    # Verificar diretório atual
+    current_dir = Path.cwd()
+    logger.info(f"Diretório: {current_dir}")
+    
+    # Verificar arquivos essenciais
+    required_files = ['app.py', 'templates', 'static', 'requirements.txt']
+    missing_files = []
+    
+    for file_path in required_files:
+        if Path(file_path).exists():
+            logger.info(f"✅ {file_path}")
+        else:
+            missing_files.append(file_path)
+            logger.error(f"❌ {file_path} não encontrado")
+    
+    if missing_files:
+        logger.error(f"Arquivos ausentes: {missing_files}")
+        return False
+    
+    # Verificar variáveis de ambiente
+    port = os.environ.get('PORT', '10000')
+    secret_key = os.environ.get('SECRET_KEY', 'default')
+    flask_env = os.environ.get('FLASK_ENV', 'production')
+    
+    logger.info(f"Porta: {port}")
+    logger.info(f"Environment: {flask_env}")
+    logger.info(f"Secret Key: {'✅ Configurado' if secret_key != 'default' else '⚠️  Usando padrão'}")
+    
+    return True
 
 def main():
     """Função principal de inicialização"""
     try:
-        logger.info("� Iniciando ÂMAGO Aromas...")
+        logger.info("🚀 Iniciando ÂMAGO Aromas - Deploy Render")
         
-        # Informações do ambiente
-        logger.info(f"Python: {sys.version}")
-        logger.info(f"Diretório: {os.getcwd()}")
-        logger.info(f"Porta: {os.environ.get('PORT', '5000')}")
+        # Verificar ambiente
+        if not check_environment():
+            logger.error("❌ Falha na verificação do ambiente")
+            sys.exit(1)
         
-        # Verificar se os arquivos essenciais existem
-        required_files = ['app.py', 'templates', 'static']
-        for file in required_files:
-            if os.path.exists(file):
-                logger.info(f"✅ {file} encontrado")
-            else:
-                logger.error(f"❌ {file} não encontrado")
-        
-        # Importar a aplicação
-        logger.info("📦 Importando aplicação...")
-        from app import app, init_db
+        # Importar Flask app
+        logger.info("📦 Importando aplicação Flask...")
+        try:
+            from app import app, init_db
+            logger.info("✅ Aplicação importada com sucesso")
+        except ImportError as e:
+            logger.error(f"❌ Erro ao importar app: {e}")
+            # Listar arquivos Python disponíveis
+            py_files = list(Path('.').glob('*.py'))
+            logger.error(f"Arquivos Python encontrados: {[f.name for f in py_files]}")
+            raise
         
         # Inicializar banco de dados
-        logger.info("�️ Configurando banco de dados...")
-        init_db()
+        logger.info("🗄️ Inicializando banco de dados...")
+        try:
+            init_db()
+            logger.info("✅ Banco de dados inicializado")
+        except Exception as e:
+            logger.error(f"❌ Erro no banco: {e}")
+            # Continuar mesmo com erro no banco para debug
+            logger.warning("⚠️  Continuando sem inicialização do banco")
         
         # Configurar servidor
-        port = int(os.environ.get('PORT', 5000))
-        logger.info(f"🌐 Servidor configurado na porta {port}")
+        port = int(os.environ.get('PORT', 10000))
+        host = '0.0.0.0'
+        debug = os.environ.get('FLASK_ENV') != 'production'
         
-        # Iniciar aplicação
+        logger.info(f"🌐 Configurando servidor:")
+        logger.info(f"  - Host: {host}")
+        logger.info(f"  - Port: {port}")
+        logger.info(f"  - Debug: {debug}")
+        
+        # Configurações de produção
+        if not debug:
+            app.config['DEBUG'] = False
+            app.config['TESTING'] = False
+            app.config['ENV'] = 'production'
+            logger.info("🔒 Modo produção ativado")
+        
+        # Iniciar servidor
+        logger.info("🎯 Iniciando servidor Flask...")
         app.run(
-            host='0.0.0.0',
+            host=host,
             port=port,
-            debug=False,
-            threaded=True
+            debug=debug,
+            threaded=True,
+            use_reloader=False  # Importante para produção
         )
         
-    except ImportError as e:
-        logger.error(f"❌ Erro de importação: {e}")
-        logger.error("Arquivos Python disponíveis:")
-        for file in os.listdir('.'):
-            if file.endswith('.py'):
-                logger.error(f"  - {file}")
-        sys.exit(1)
+    except KeyboardInterrupt:
+        logger.info("⏹️  Servidor interrompido pelo usuário")
+        sys.exit(0)
         
     except Exception as e:
         logger.error(f"❌ Erro crítico: {e}")
