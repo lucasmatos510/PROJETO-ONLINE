@@ -1,16 +1,2 @@
-# AROMARTE - Perfumaria para Ambientes
-# Dependências do projeto Flask
-
-# Framework Web
 Flask==2.3.3
-Werkzeug==2.3.7
-
-# Utilities
-Jinja2==3.1.2
-MarkupSafe==2.1.3
-click==8.1.7
-itsdangerous==2.1.2
-
-# Production server
 gunicorn==21.2.0
-python-dotenv==1.0.0
