@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Quem Somos - Amago Cheiros com Amor{% endblock %}
+
+{% block description %}Conheça a história da Amago - Cheiros com Amor. Nossa loja física, nossa paixão pelos aromas e como criamos experiências sensoriais únicas.{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="about-hero">
+    <div class="container">
+        <div class="hero-content">
+            <h1 class="hero-title">Quem Somos</h1>
+            <p class="hero-subtitle">
+                Conheça a Amago - Cheiros com Amor, onde cada fragrância conta uma história especial
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- About Video Section -->
+<section class="about-video-section">
+    <div class="container">
+        <div class="about-video-content">
+            <div class="about-info">
+                <h2 class="about-title">Nossa Loja Física</h2>
+                <p class="about-description">
+                    Venha conhecer nosso espaço dedicado ao bem-estar e às experiências sensoriais únicas. 
+                    Nossa loja física é um ambiente acolhedor onde você pode sentir e experimentar cada fragrância 
+                    antes de escolher a perfeita para você.
+                </p>
+                <div class="about-features">
+                    <div class="feature">
+                        <i class="fas fa-heart"></i>
+                        <span>Aromas Exclusivos</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-store"></i>
+                        <span>Loja Física</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-shipping-fast"></i>
+                        <span>Entrega Rápida</span>
+                    </div>
+                    <div class="feature">
+                        <i class="fas fa-leaf"></i>
+                        <span>Produtos Naturais</span>
+                    </div>
+                </div>
+            </div>
+            <div class="video-container">
+                <video class="store-video" controls poster="{{ url_for('static', filename='img/video-thumbnail.jpg') }}">
+                    <source src="{{ url_for('static', filename='videos/loja-fisica.mp4') }}" type="video/mp4">
+                    <source src="{{ url_for('static', filename='videos/loja-fisica.webm') }}" type="video/webm">
+                    Seu navegador não suporta vídeos HTML5.
+                </video>
+                <div class="video-placeholder" style="display: none;">
+                    <i class="fas fa-play-circle"></i>
+                    <p>Vídeo da Nossa Loja Física</p>
+                    <small>Clique para adicionar seu vídeo em static/videos/</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Nossa História -->
+<section class="our-story">
+    <div class="container">
+        <div class="story-content">
+            <div class="story-text">
+                <h2 class="section-title">Nossa História</h2>
+                <p class="story-description">
+                    A Amago nasceu da paixão por criar ambientes especiais através dos aromas. 
+                    Acreditamos que cada fragrância tem o poder de despertar memórias, criar conexões 
+                    e transformar momentos comuns em experiências inesquecíveis.
+                </p>
+                <p class="story-description">
+                    Nossos produtos são cuidadosamente selecionados e desenvolvidos para oferecer 
+                    qualidade superior e fragrâncias únicas que tocam o coração e despertam os sentidos.
+                </p>
+            </div>
+            <div class="story-image">
+                <img src="{{ url_for('static', filename='img/nossa-historia.jpg') }}" 
+                     alt="Nossa História" 
+                     onerror="this.src='{{ url_for('static', filename='img/placeholder-category.jpg') }}';">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Valores -->
+<section class="our-values">
+    <div class="container">
+        <h2 class="section-title text-center">Nossos Valores</h2>
+        <div class="values-grid">
+            <div class="value-item">
+                <div class="value-icon">
+                    <i class="fas fa-heart"></i>
+                </div>
+                <h3 class="value-title">Amor pelos Aromas</h3>
+                <p class="value-description">
+                    Cada produto é escolhido com carinho para proporcionar experiências sensoriais únicas.
+                </p>
+            </div>
+            <div class="value-item">
+                <div class="value-icon">
+                    <i class="fas fa-leaf"></i>
+                </div>
+                <h3 class="value-title">Qualidade Natural</h3>
+                <p class="value-description">
+                    Priorizamos ingredientes naturais e processos que respeitam o meio ambiente.
+                </p>
+            </div>
+            <div class="value-item">
+                <div class="value-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3 class="value-title">Atendimento Especial</h3>
+                <p class="value-description">
+                    Cada cliente é único e merece uma experiência personalizada e acolhedora.
+                </p>
+            </div>
+            <div class="value-item">
+                <div class="value-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <h3 class="value-title">Excelência</h3>
+                <p class="value-description">
+                    Buscamos sempre a perfeição em cada produto e serviço que oferecemos.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="cta-section">
+    <div class="container">
+        <div class="cta-content">
+            <h2 class="cta-title">Visite Nossa Loja</h2>
+            <p class="cta-description">
+                Venha conhecer nosso espaço e descobrir o aroma perfeito para você
+            </p>
+            <div class="cta-buttons">
+                <a href="{{ url_for('contato') }}" class="btn btn-primary">Entre em Contato</a>
+                <a href="{{ url_for('catalogo') }}" class="btn btn-outline">Ver Catálogo</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

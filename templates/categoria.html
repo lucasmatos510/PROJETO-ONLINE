@@ -1,0 +1,838 @@
+{% extends "base.html" %}
+
+{% block title %}{{ categoria.nome }} - {{ super() }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<section class="breadcrumb-section">
+    <div class="container">
+        <nav class="breadcrumb">
+            <a href="{{ url_for('index') }}">Início</a>
+            <i class="fas fa-chevron-right"></i>
+            <a href="{{ url_for('categorias') }}">Categorias</a>
+            <i class="fas fa-chevron-right"></i>
+            <span>{{ categoria.nome }}</span>
+        </nav>
+    </div>
+</section>
+
+<!-- Header da Categoria -->
+<section class="category-header">
+    <div class="container">
+        <div class="category-hero">
+            <div class="category-info">
+                <h1 class="category-title">
+                    <i class="{{ categoria.icone }}"></i>
+                    {{ categoria.nome }}
+                </h1>
+                <p class="category-description">{{ categoria.descricao }}</p>
+                <div class="category-stats">
+                    <span class="stat-item">
+                        <i class="fas fa-box"></i>
+                        {{ produtos|length }} produtos
+                    </span>
+                    <span class="stat-item">
+                        <i class="fas fa-shipping-fast"></i>
+                        Entrega rápida
+                    </span>
+                    <span class="stat-item">
+                        <i class="fas fa-medal"></i>
+                        Qualidade premium
+                    </span>
+                </div>
+            </div>
+            <div class="category-image">
+                <img src="{{ url_for('static', filename='img/categorias/' + categoria.slug + '.jpg') }}" 
+                     alt="{{ categoria.nome }}" 
+                     onerror="this.src='{{ url_for('static', filename='img/placeholder-category.jpg') }}'">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Filtros e Produtos -->
+<section class="products-section">
+    <div class="container">
+        <div class="products-layout">
+            <!-- Sidebar com Filtros -->
+            <aside class="filters-sidebar">
+                <div class="filters-header">
+                    <h3>Filtrar Produtos</h3>
+                    <button class="btn-clear-filters" onclick="clearAllFilters()">
+                        <i class="fas fa-times"></i>
+                        Limpar filtros
+                    </button>
+                </div>
+
+                <!-- Filtro por Preço -->
+                <div class="filter-group">
+                    <h4 class="filter-title">
+                        <i class="fas fa-dollar-sign"></i>
+                        Faixa de Preço
+                    </h4>
+                    <div class="price-range">
+                        <div class="price-inputs">
+                            <input type="number" id="minPrice" placeholder="Mín" min="0">
+                            <span>até</span>
+                            <input type="number" id="maxPrice" placeholder="Máx" min="0">
+                        </div>
+                        <div class="price-slider">
+                            <input type="range" id="priceRange" min="0" max="500" value="500">
+                        </div>
+                        <div class="price-labels">
+                            <span>R$ 0</span>
+                            <span>R$ 500+</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filtro por Disponibilidade -->
+                <div class="filter-group">
+                    <h4 class="filter-title">
+                        <i class="fas fa-check-circle"></i>
+                        Disponibilidade
+                    </h4>
+                    <div class="filter-options">
+                        <label class="filter-option">
+                            <input type="checkbox" name="disponibilidade" value="em_estoque" checked>
+                            <span class="checkmark"></span>
+                            Em estoque
+                            <span class="count">({{ produtos|selectattr('estoque', 'gt', 0)|list|length }})</span>
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="disponibilidade" value="promocao">
+                            <span class="checkmark"></span>
+                            Em promoção
+                            <span class="count">({{ produtos|selectattr('promocao', 'equalto', True)|list|length }})</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Filtro por Tamanho -->
+                <div class="filter-group">
+                    <h4 class="filter-title">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                        Tamanho
+                    </h4>
+                    <div class="filter-options">
+                        <label class="filter-option">
+                            <input type="checkbox" name="tamanho" value="pequeno">
+                            <span class="checkmark"></span>
+                            Pequeno (até 100ml)
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="tamanho" value="medio">
+                            <span class="checkmark"></span>
+                            Médio (100-250ml)
+                        </label>
+                        <label class="filter-option">
+                            <input type="checkbox" name="tamanho" value="grande">
+                            <span class="checkmark"></span>
+                            Grande (250ml+)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Filtro por Marca -->
+                {% if marcas %}
+                <div class="filter-group">
+                    <h4 class="filter-title">
+                        <i class="fas fa-tags"></i>
+                        Marca
+                    </h4>
+                    <div class="filter-options">
+                        {% for marca in marcas %}
+                        <label class="filter-option">
+                            <input type="checkbox" name="marca" value="{{ marca }}">
+                            <span class="checkmark"></span>
+                            {{ marca }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </aside>
+
+            <!-- Lista de Produtos -->
+            <main class="products-main">
+                <!-- Toolbar -->
+                <div class="products-toolbar">
+                    <div class="toolbar-left">
+                        <span class="results-count">
+                            <strong id="productsCount">{{ produtos|length }}</strong> produtos encontrados
+                        </span>
+                        <button class="btn-filters-toggle" onclick="toggleFilters()">
+                            <i class="fas fa-filter"></i>
+                            Filtros
+                        </button>
+                    </div>
+                    <div class="toolbar-right">
+                        <div class="sort-options">
+                            <label for="sortBy">Ordenar por:</label>
+                            <select id="sortBy" onchange="sortProducts()">
+                                <option value="relevancia">Relevância</option>
+                                <option value="nome_asc">Nome A-Z</option>
+                                <option value="nome_desc">Nome Z-A</option>
+                                <option value="preco_asc">Menor preço</option>
+                                <option value="preco_desc">Maior preço</option>
+                                <option value="data_desc">Mais recentes</option>
+                            </select>
+                        </div>
+                        <div class="view-options">
+                            <button class="view-btn active" data-view="grid" onclick="changeView('grid')">
+                                <i class="fas fa-th"></i>
+                            </button>
+                            <button class="view-btn" data-view="list" onclick="changeView('list')">
+                                <i class="fas fa-list"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid de Produtos -->
+                <div class="products-grid" id="productsGrid">
+                    {% for produto in produtos %}
+                    <div class="product-card" data-product-id="{{ produto.id }}" data-price="{{ produto.preco }}" data-name="{{ produto.nome.lower() }}">
+                        <div class="product-image">
+                            <img src="{{ url_for('static', filename='img/produtos/' + produto.imagem) }}" 
+                                 alt="{{ produto.nome }}"
+                                 onerror="this.src='{{ url_for('static', filename='img/placeholder-product.jpg') }}'">
+                            
+                            {% if produto.promocao %}
+                            <div class="product-badge sale">
+                                <i class="fas fa-percent"></i>
+                                Promoção
+                            </div>
+                            {% endif %}
+                            
+                            {% if produto.estoque <= 5 and produto.estoque > 0 %}
+                            <div class="product-badge low-stock">
+                                Últimas unidades
+                            </div>
+                            {% elif produto.estoque == 0 %}
+                            <div class="product-badge out-of-stock">
+                                Esgotado
+                            </div>
+                            {% endif %}
+
+                            <div class="product-overlay">
+                                <div class="product-actions">
+                                    <button class="btn btn-primary btn-add-to-cart" 
+                                            data-product-id="{{ produto.id }}"
+                                            {% if produto.estoque == 0 %}disabled{% endif %}>
+                                        <i class="fas fa-shopping-cart"></i>
+                                        {% if produto.estoque == 0 %}Esgotado{% else %}Adicionar{% endif %}
+                                    </button>
+                                    <button class="btn btn-outline btn-wishlist" data-product-id="{{ produto.id }}">
+                                        <i class="far fa-heart"></i>
+                                    </button>
+                                    <button class="btn btn-outline btn-quick-view" data-product-id="{{ produto.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="product-info">
+                            <div class="product-category">{{ categoria.nome }}</div>
+                            <h3 class="product-name">
+                                <a href="{{ url_for('produto_detalhe', id=produto.id) }}">{{ produto.nome }}</a>
+                            </h3>
+                            <p class="product-description">{{ produto.descricao[:100] }}{% if produto.descricao|length > 100 %}...{% endif %}</p>
+                            
+                            <div class="product-rating">
+                                <div class="stars">
+                                    {% for i in range(5) %}
+                                    <i class="fas fa-star {% if i < produto.rating %}active{% endif %}"></i>
+                                    {% endfor %}
+                                </div>
+                                <span class="rating-count">({{ produto.avaliacoes_count }} avaliações)</span>
+                            </div>
+
+                            <div class="product-footer">
+                                <div class="product-price">
+                                    {% if produto.preco_original and produto.preco_original > produto.preco %}
+                                    <span class="original-price">R$ {{ "%.2f"|format(produto.preco_original) }}</span>
+                                    {% endif %}
+                                    <span class="current-price">R$ {{ "%.2f"|format(produto.preco) }}</span>
+                                </div>
+                                
+                                {% if produto.estoque > 0 and produto.estoque <= 10 %}
+                                <div class="stock-info">
+                                    <i class="fas fa-box"></i>
+                                    {{ produto.estoque }} em estoque
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Paginação -->
+                {% if produtos|length > 12 %}
+                <div class="pagination">
+                    <button class="btn btn-outline" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                        Anterior
+                    </button>
+                    <div class="page-numbers">
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <span class="page-dots">...</span>
+                        <button class="page-btn">10</button>
+                    </div>
+                    <button class="btn btn-outline">
+                        Próximo
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                {% endif %}
+
+                <!-- Mensagem quando não há produtos -->
+                <div class="no-products" style="display: none;">
+                    <div class="no-products-content">
+                        <i class="fas fa-search"></i>
+                        <h3>Nenhum produto encontrado</h3>
+                        <p>Tente ajustar os filtros ou buscar por outros termos.</p>
+                        <button class="btn btn-primary" onclick="clearAllFilters()">
+                            Limpar filtros
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</section>
+
+<style>
+/* Estilos específicos para a página de categoria */
+.breadcrumb-section {
+    background-color: var(--gray-100);
+    padding: var(--space-4) 0;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--gray-600);
+}
+
+.breadcrumb a {
+    color: var(--gray-600);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+}
+
+.breadcrumb a:hover {
+    color: var(--primary-color);
+}
+
+.breadcrumb i {
+    font-size: var(--font-size-xs);
+    color: var(--gray-400);
+}
+
+.category-header {
+    padding: var(--space-16) 0;
+    background: linear-gradient(135deg, var(--primary-light) 0%, white 100%);
+}
+
+.category-hero {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    align-items: center;
+}
+
+@media (min-width: 768px) {
+    .category-hero {
+        grid-template-columns: 2fr 1fr;
+        gap: var(--space-12);
+    }
+}
+
+.category-title {
+    font-size: var(--font-size-4xl);
+    font-weight: var(--font-bold);
+    color: var(--gray-900);
+    margin-bottom: var(--space-4);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.category-title i {
+    color: var(--primary-color);
+}
+
+.category-description {
+    font-size: var(--font-size-lg);
+    color: var(--gray-700);
+    line-height: 1.6;
+    margin-bottom: var(--space-6);
+}
+
+.category-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--gray-600);
+}
+
+.stat-item i {
+    color: var(--primary-color);
+}
+
+.category-image {
+    text-align: center;
+}
+
+.category-image img {
+    max-width: 300px;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+}
+
+.products-section {
+    padding: var(--space-16) 0;
+}
+
+.products-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+}
+
+@media (min-width: 1024px) {
+    .products-layout {
+        grid-template-columns: 280px 1fr;
+        gap: var(--space-12);
+    }
+}
+
+/* Sidebar de Filtros */
+.filters-sidebar {
+    background: white;
+    border-radius: var(--radius-xl);
+    padding: var(--space-6);
+    box-shadow: var(--shadow-md);
+    height: fit-content;
+    position: sticky;
+    top: 100px;
+}
+
+@media (max-width: 1023px) {
+    .filters-sidebar {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: var(--z-modal);
+        background: white;
+        padding: var(--space-8);
+        overflow-y: auto;
+    }
+    
+    .filters-sidebar.active {
+        display: block;
+    }
+}
+
+.filters-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-8);
+    padding-bottom: var(--space-4);
+    border-bottom: 2px solid var(--gray-200);
+}
+
+.filters-header h3 {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-bold);
+    color: var(--gray-900);
+}
+
+.btn-clear-filters {
+    background: none;
+    border: none;
+    color: var(--primary-color);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.filter-group {
+    margin-bottom: var(--space-8);
+}
+
+.filter-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-semibold);
+    color: var(--gray-900);
+    margin-bottom: var(--space-4);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.filter-title i {
+    color: var(--primary-color);
+}
+
+.price-range {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.price-inputs {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.price-inputs input {
+    flex: 1;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+}
+
+.price-slider input {
+    width: 100%;
+}
+
+.price-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-sm);
+    color: var(--gray-600);
+}
+
+.filter-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.filter-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    color: var(--gray-700);
+}
+
+.filter-option input {
+    display: none;
+}
+
+.checkmark {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--gray-300);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-normal);
+}
+
+.filter-option input:checked + .checkmark {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.filter-option input:checked + .checkmark::after {
+    content: '✓';
+    color: white;
+    font-size: var(--font-size-xs);
+    font-weight: bold;
+}
+
+.count {
+    margin-left: auto;
+    color: var(--gray-500);
+    font-size: var(--font-size-xs);
+}
+
+/* Toolbar */
+.products-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-8);
+    padding: var(--space-4);
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.results-count {
+    color: var(--gray-700);
+    font-size: var(--font-size-sm);
+}
+
+.btn-filters-toggle {
+    display: none;
+    background: none;
+    border: 1px solid var(--gray-300);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    color: var(--gray-700);
+    gap: var(--space-2);
+    align-items: center;
+}
+
+@media (max-width: 1023px) {
+    .btn-filters-toggle {
+        display: flex;
+    }
+}
+
+.toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+}
+
+.sort-options {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-sm);
+}
+
+.sort-options select {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+}
+
+.view-options {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.view-btn {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--gray-300);
+    background: white;
+    cursor: pointer;
+    color: var(--gray-600);
+    transition: all var(--transition-fast);
+}
+
+.view-btn:first-child {
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.view-btn:last-child {
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.view-btn.active {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+/* Sem produtos */
+.no-products {
+    text-align: center;
+    padding: var(--space-20) var(--space-8);
+}
+
+.no-products-content i {
+    font-size: var(--font-size-5xl);
+    color: var(--gray-400);
+    margin-bottom: var(--space-6);
+}
+
+.no-products-content h3 {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-bold);
+    color: var(--gray-700);
+    margin-bottom: var(--space-4);
+}
+
+.no-products-content p {
+    color: var(--gray-600);
+    margin-bottom: var(--space-8);
+}
+
+/* Paginação */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-12);
+}
+
+.page-numbers {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.page-btn {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--gray-300);
+    background: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+}
+
+.page-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.page-btn.active {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+.page-dots {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--space-2);
+    color: var(--gray-500);
+}
+</style>
+
+<script>
+// Funções específicas da página de categoria
+function toggleFilters() {
+    const sidebar = document.querySelector('.filters-sidebar');
+    sidebar.classList.toggle('active');
+}
+
+function clearAllFilters() {
+    // Limpar todos os checkboxes
+    const checkboxes = document.querySelectorAll('.filters-sidebar input[type="checkbox"]');
+    checkboxes.forEach(checkbox => checkbox.checked = false);
+    
+    // Resetar inputs de preço
+    document.getElementById('minPrice').value = '';
+    document.getElementById('maxPrice').value = '';
+    document.getElementById('priceRange').value = '500';
+    
+    // Aplicar filtros (mostrar todos os produtos)
+    filterProducts();
+}
+
+function sortProducts() {
+    const sortBy = document.getElementById('sortBy').value;
+    const grid = document.getElementById('productsGrid');
+    const products = Array.from(grid.children);
+    
+    products.sort((a, b) => {
+        switch(sortBy) {
+            case 'nome_asc':
+                return a.dataset.name.localeCompare(b.dataset.name);
+            case 'nome_desc':
+                return b.dataset.name.localeCompare(a.dataset.name);
+            case 'preco_asc':
+                return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+            case 'preco_desc':
+                return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+            default:
+                return 0;
+        }
+    });
+    
+    products.forEach(product => grid.appendChild(product));
+}
+
+function changeView(view) {
+    const grid = document.getElementById('productsGrid');
+    const buttons = document.querySelectorAll('.view-btn');
+    
+    // Atualizar botões ativos
+    buttons.forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[data-view="${view}"]`).classList.add('active');
+    
+    // Mudar classe do grid
+    grid.className = view === 'list' ? 'products-list' : 'products-grid';
+}
+
+function filterProducts() {
+    const products = document.querySelectorAll('.product-card');
+    const minPrice = parseFloat(document.getElementById('minPrice').value) || 0;
+    const maxPrice = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+    
+    let visibleCount = 0;
+    
+    products.forEach(product => {
+        const price = parseFloat(product.dataset.price);
+        const shouldShow = price >= minPrice && price <= maxPrice;
+        
+        product.style.display = shouldShow ? 'block' : 'none';
+        if (shouldShow) visibleCount++;
+    });
+    
+    // Atualizar contador
+    document.getElementById('productsCount').textContent = visibleCount;
+    
+    // Mostrar/ocultar mensagem de "sem produtos"
+    const noProducts = document.querySelector('.no-products');
+    noProducts.style.display = visibleCount === 0 ? 'block' : 'none';
+}
+
+// Event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    // Filtros de preço
+    const minPrice = document.getElementById('minPrice');
+    const maxPrice = document.getElementById('maxPrice');
+    const priceRange = document.getElementById('priceRange');
+    
+    [minPrice, maxPrice, priceRange].forEach(input => {
+        input.addEventListener('input', filterProducts);
+    });
+    
+    // Filtros por checkbox
+    const checkboxes = document.querySelectorAll('.filters-sidebar input[type="checkbox"]');
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', filterProducts);
+    });
+});
+</script>
+{% endblock %}

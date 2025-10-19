@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Amago - Cheiros com Amor | Difusores e Essências Especiais{% endblock %}</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}" type="image/x-icon">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="{% block description %}Amago com Cheiro de Amor - Perfumaria especial para momentos únicos. Kits carros, quartos, difusores e aromas do amor!{% endblock %}">
+    <meta name="keywords" content="perfumaria, aromas, difusores, kits carro, kits quarto, óleos essenciais, velas aromáticas">
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <!-- Logo -->
+                <div class="logo">
+                    <a href="{{ url_for('index') }}" class="logo-link">
+                        <img src="{{ url_for('static', filename='img/Black & White Letter MD Logo Instagram Post.png') }}" 
+                             alt="Amago - Cheiros com Amor" 
+                             class="logo-image"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <div class="logo-text-fallback" style="display: none;">
+                            <span class="logo-main">Amago</span>
+                            <span class="logo-sub">Cheiros com Amor</span>
+                        </div>
+                    </a>
+                </div>
+                
+                <!-- Navigation Desktop -->
+                <nav class="nav-desktop">
+                    <ul class="nav-list">
+                        <li><a href="{{ url_for('index') }}" class="nav-link">Início</a></li>
+                        <li><a href="{{ url_for('catalogo') }}" class="nav-link">Catálogo</a></li>
+                        <li><a href="{{ url_for('sobre') }}" class="nav-link">Quem Somos</a></li>
+                        <li><a href="{{ url_for('contato') }}" class="nav-link">Contato</a></li>
+                    </ul>
+                </nav>
+                
+                <!-- Header Actions -->
+                <div class="header-actions">
+                    <!-- User Menu -->
+                    {% if session.usuario_id %}
+                        <div class="dropdown user-dropdown">
+                            <a href="#" class="header-action dropdown-toggle">
+                                <i class="far fa-user-circle"></i>
+                                <span>{{ session.usuario_nome }}</span>
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a href="{{ url_for('perfil') }}">Meu Perfil</a></li>
+                                <li><a href="{{ url_for('logout') }}">Sair</a></li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="header-action">
+                            <i class="far fa-user-circle"></i>
+                        </a>
+                    {% endif %}
+                    
+                    <!-- Cart -->
+                    <a href="{{ url_for('carrinho') }}" class="header-action cart-link">
+                        <i class="fas fa-shopping-bag"></i>
+                        {% if carrinho_count > 0 %}
+                            <span class="cart-count">{{ carrinho_count }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+                
+                <!-- Mobile Menu Toggle -->
+                <button class="mobile-menu-toggle" onclick="toggleMobileMenu()">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <nav class="nav-mobile" id="mobileNav">
+            <ul class="nav-mobile-list">
+                <li><a href="{{ url_for('index') }}">Início</a></li>
+                <li><a href="{{ url_for('catalogo') }}">Catálogo</a></li>
+                <li><a href="{{ url_for('sobre') }}">Quem Somos</a></li>
+                <li><a href="{{ url_for('catalogo', categoria_id=1) }}">🚗 Kits para Carros</a></li>
+                <li><a href="{{ url_for('catalogo', categoria_id=2) }}">🛏️ Kits para Quartos</a></li>
+                <li><a href="{{ url_for('catalogo', categoria_id=3) }}">🌸 Difusores</a></li>
+                <li><a href="{{ url_for('catalogo', categoria_id=4) }}">🏢 Aromas Corporativos</a></li>
+                <li><a href="{{ url_for('catalogo', categoria_id=5) }}">🕯️ Velas Aromáticas</a></li>
+                <li><a href="{{ url_for('catalogo', categoria_id=6) }}">💧 Óleos Essenciais</a></li>
+                <li><a href="{{ url_for('contato') }}">Contato</a></li>
+                {% if session.usuario_id %}
+                    <li><a href="{{ url_for('perfil') }}">Meu Perfil</a></li>
+                    <li><a href="{{ url_for('logout') }}">Sair</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('login') }}">Entrar</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'error' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                        <span>{{ message }}</span>
+                        <button onclick="this.parentElement.remove()" class="flash-close">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    
+    <!-- Main Content -->
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <!-- Contact Info -->
+                <div class="footer-section">
+                    <h4 class="footer-subtitle">Contato</h4>
+                    <div class="contact-info">
+                        <p><i class="fas fa-phone"></i> (73) 99995-0201</p>
+                        <p><i class="fas fa-envelope"></i> contato@amago.com</p>
+                        <p><i class="fas fa-map-marker-alt"></i> Bahia, BA</p>
+                    </div>
+                    
+                    <div class="payment-methods">
+                        <h5>Formas de Pagamento</h5>
+                        <div class="payment-icons">
+                            <span class="payment-icon">💳</span>
+                            <span class="payment-icon">🏧</span>
+                            <span class="payment-text">PIX</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Social Media & Logo -->
+                <div class="footer-section footer-social">
+                    <h4 class="footer-subtitle">Siga-nos</h4>
+                    <div class="social-links">
+                        <a href="https://www.facebook.com/amago" class="social-link" target="_blank">
+                            <i class="fab fa-facebook"></i>
+                            <span>Facebook</span>
+                        </a>
+                        <a href="https://www.instagram.com/amago" class="social-link" target="_blank">
+                            <i class="fab fa-instagram"></i>
+                            <span>Instagram</span>
+                        </a>
+                        <a href="https://wa.me/5573999950201" class="social-link" target="_blank">
+                            <i class="fab fa-whatsapp"></i>
+                            <span>WhatsApp</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Footer Bottom -->
+            <div class="footer-bottom">
+                <div class="footer-bottom-content">
+                    <p>&copy; 2025 Amago - Cheiros com Amor. Todos os direitos reservados.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- WhatsApp Float Button -->
+    <a href="https://wa.me/5573999950201?text=Olá! Gostaria de saber mais sobre os produtos do Amago - Cheiros com Amor." 
+       class="whatsapp-float" target="_blank" title="Fale conosco no WhatsApp">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+    
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

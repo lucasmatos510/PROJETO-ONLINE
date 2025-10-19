@@ -1,0 +1,495 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Conta - {{ super() }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1 class="auth-title">
+                        <i class="fas fa-user-plus"></i>
+                        Criar sua conta
+                    </h1>
+                    <p class="auth-subtitle">
+                        Cadastre-se gratuitamente e desfrute de uma experiência personalizada
+                    </p>
+                </div>
+
+                <form method="POST" class="auth-form" data-validate>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nome" class="form-label">
+                                <i class="fas fa-user"></i>
+                                Nome completo
+                            </label>
+                            <input 
+                                type="text" 
+                                id="nome" 
+                                name="nome" 
+                                class="form-input" 
+                                placeholder="Digite seu nome completo"
+                                required
+                                autocomplete="name"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope"></i>
+                            Email
+                        </label>
+                        <input 
+                            type="email" 
+                            id="email" 
+                            name="email" 
+                            class="form-input" 
+                            placeholder="Digite seu melhor email"
+                            required
+                            autocomplete="email"
+                        >
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="telefone" class="form-label">
+                                <i class="fas fa-phone"></i>
+                                Telefone
+                            </label>
+                            <input 
+                                type="tel" 
+                                id="telefone" 
+                                name="telefone" 
+                                class="form-input" 
+                                placeholder="(11) 99999-9999"
+                                autocomplete="tel"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="password" class="form-label">
+                                <i class="fas fa-lock"></i>
+                                Senha
+                            </label>
+                            <div class="password-input-group">
+                                <input 
+                                    type="password" 
+                                    id="password" 
+                                    name="password" 
+                                    class="form-input" 
+                                    placeholder="Mínimo 6 caracteres"
+                                    required
+                                    autocomplete="new-password"
+                                >
+                                <button type="button" class="password-toggle" onclick="togglePassword('password')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm_password" class="form-label">
+                                <i class="fas fa-lock"></i>
+                                Confirmar senha
+                            </label>
+                            <div class="password-input-group">
+                                <input 
+                                    type="password" 
+                                    id="confirm_password" 
+                                    name="confirm_password" 
+                                    class="form-input" 
+                                    placeholder="Digite a senha novamente"
+                                    required
+                                    data-validate="password-confirm"
+                                    autocomplete="new-password"
+                                >
+                                <button type="button" class="password-toggle" onclick="togglePassword('confirm_password')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="password-strength" id="passwordStrength">
+                        <div class="strength-label">Força da senha:</div>
+                        <div class="strength-bar">
+                            <div class="strength-fill"></div>
+                        </div>
+                        <div class="strength-text">Digite uma senha</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="aceito_termos" class="checkbox" required>
+                            <span class="checkbox-custom"></span>
+                            Aceito os <a href="#" class="auth-link">Termos de Uso</a> e 
+                            <a href="#" class="auth-link">Política de Privacidade</a>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="aceito_newsletter" class="checkbox">
+                            <span class="checkbox-custom"></span>
+                            Quero receber ofertas e novidades por email
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fas fa-user-plus"></i>
+                        Criar minha conta
+                    </button>
+                </form>
+
+                <div class="auth-divider">
+                    <span>ou</span>
+                </div>
+
+                <div class="social-login">
+                    <button class="btn btn-social btn-google">
+                        <i class="fab fa-google"></i>
+                        Continuar com Google
+                    </button>
+                    <button class="btn btn-social btn-facebook">
+                        <i class="fab fa-facebook-f"></i>
+                        Continuar com Facebook
+                    </button>
+                </div>
+
+                <div class="auth-footer">
+                    <p>
+                        Já tem uma conta? 
+                        <a href="{{ url_for('login') }}" class="auth-link">Fazer login</a>
+                    </p>
+                </div>
+            </div>
+
+            <div class="auth-info">
+                <div class="info-card">
+                    <h3>Junte-se à nossa comunidade</h3>
+                    <p>Mais de <strong>10.000 clientes</strong> já confiam na AROMARTE para perfumar seus ambientes.</p>
+                    
+                    <div class="testimonial-mini">
+                        <div class="stars">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <p>"Produtos de qualidade excepcional e atendimento impecável!"</p>
+                        <div class="author">
+                            <div class="avatar">M</div>
+                            <div>
+                                <strong>Maria Silva</strong>
+                                <span>São Paulo, SP</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="security-info">
+                    <h4><i class="fas fa-shield-alt"></i> Seus dados estão seguros</h4>
+                    <ul>
+                        <li><i class="fas fa-check"></i> Criptografia SSL 256-bit</li>
+                        <li><i class="fas fa-check"></i> Dados protegidos pela LGPD</li>
+                        <li><i class="fas fa-check"></i> Não vendemos suas informações</li>
+                        <li><i class="fas fa-check"></i> Política de privacidade transparente</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+/* Estilos específicos para a página de registro */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .form-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.password-strength {
+    margin: var(--space-4) 0 var(--space-6);
+    display: none;
+}
+
+.password-strength.active {
+    display: block;
+}
+
+.strength-label {
+    font-size: var(--font-size-sm);
+    color: var(--gray-600);
+    margin-bottom: var(--space-2);
+}
+
+.strength-bar {
+    height: 6px;
+    background-color: var(--gray-200);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    margin-bottom: var(--space-2);
+}
+
+.strength-fill {
+    height: 100%;
+    transition: all var(--transition-normal);
+    border-radius: var(--radius-full);
+}
+
+.strength-text {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-medium);
+}
+
+.strength-weak .strength-fill {
+    width: 25%;
+    background-color: var(--error-color);
+}
+
+.strength-weak .strength-text {
+    color: var(--error-color);
+}
+
+.strength-fair .strength-fill {
+    width: 50%;
+    background-color: var(--warning-color);
+}
+
+.strength-fair .strength-text {
+    color: var(--warning-color);
+}
+
+.strength-good .strength-fill {
+    width: 75%;
+    background-color: var(--info-color);
+}
+
+.strength-good .strength-text {
+    color: var(--info-color);
+}
+
+.strength-strong .strength-fill {
+    width: 100%;
+    background-color: var(--success-color);
+}
+
+.strength-strong .strength-text {
+    color: var(--success-color);
+}
+
+.auth-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+.info-card {
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--accent-color) 100%);
+    color: white;
+    padding: var(--space-8);
+    border-radius: var(--radius-xl);
+}
+
+.info-card h3 {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-bold);
+    margin-bottom: var(--space-4);
+}
+
+.info-card p {
+    font-size: var(--font-size-lg);
+    line-height: 1.6;
+    margin-bottom: var(--space-6);
+}
+
+.testimonial-mini {
+    background: rgba(255, 255, 255, 0.1);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(10px);
+}
+
+.stars {
+    display: flex;
+    gap: var(--space-1);
+    color: var(--secondary-color);
+    margin-bottom: var(--space-3);
+}
+
+.testimonial-mini p {
+    font-style: italic;
+    margin-bottom: var(--space-4);
+    font-size: var(--font-size-base);
+}
+
+.author {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    background-color: var(--secondary-color);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    font-weight: var(--font-bold);
+}
+
+.author strong {
+    display: block;
+    font-size: var(--font-size-sm);
+}
+
+.author span {
+    font-size: var(--font-size-xs);
+    opacity: 0.8;
+}
+
+.security-info {
+    background: white;
+    padding: var(--space-8);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--gray-200);
+}
+
+.security-info h4 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-semibold);
+    color: var(--gray-900);
+    margin-bottom: var(--space-4);
+}
+
+.security-info h4 i {
+    color: var(--success-color);
+}
+
+.security-info ul {
+    list-style: none;
+    padding: 0;
+}
+
+.security-info li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    color: var(--gray-700);
+}
+
+.security-info li i {
+    color: var(--success-color);
+    font-size: var(--font-size-sm);
+}
+</style>
+
+<script>
+// Validação de força da senha
+document.addEventListener('DOMContentLoaded', function() {
+    const passwordInput = document.getElementById('password');
+    const strengthIndicator = document.getElementById('passwordStrength');
+    
+    if (passwordInput && strengthIndicator) {
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            updatePasswordStrength(password, strengthIndicator);
+        });
+    }
+});
+
+function updatePasswordStrength(password, indicator) {
+    const strengthText = indicator.querySelector('.strength-text');
+    
+    if (!password) {
+        indicator.classList.remove('active', 'strength-weak', 'strength-fair', 'strength-good', 'strength-strong');
+        return;
+    }
+    
+    indicator.classList.add('active');
+    
+    let score = 0;
+    let feedback = '';
+    
+    // Critérios de força
+    if (password.length >= 6) score++;
+    if (password.length >= 8) score++;
+    if (/[A-Z]/.test(password)) score++;
+    if (/[a-z]/.test(password)) score++;
+    if (/[0-9]/.test(password)) score++;
+    if (/[^A-Za-z0-9]/.test(password)) score++;
+    
+    // Remover classes anteriores
+    indicator.classList.remove('strength-weak', 'strength-fair', 'strength-good', 'strength-strong');
+    
+    // Aplicar nova classe baseada na pontuação
+    if (score <= 2) {
+        indicator.classList.add('strength-weak');
+        feedback = 'Senha fraca';
+    } else if (score <= 3) {
+        indicator.classList.add('strength-fair');
+        feedback = 'Senha razoável';
+    } else if (score <= 4) {
+        indicator.classList.add('strength-good');
+        feedback = 'Senha boa';
+    } else {
+        indicator.classList.add('strength-strong');
+        feedback = 'Senha forte';
+    }
+    
+    strengthText.textContent = feedback;
+}
+
+function togglePassword(inputId) {
+    const input = document.getElementById(inputId);
+    const toggle = input.parentNode.querySelector('.password-toggle i');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        toggle.classList.remove('fa-eye');
+        toggle.classList.add('fa-eye-slash');
+    } else {
+        input.type = 'password';
+        toggle.classList.remove('fa-eye-slash');
+        toggle.classList.add('fa-eye');
+    }
+}
+
+// Máscara para telefone
+document.addEventListener('DOMContentLoaded', function() {
+    const telefoneInput = document.getElementById('telefone');
+    if (telefoneInput) {
+        telefoneInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            
+            if (value.length <= 11) {
+                value = value.replace(/(\d{2})(\d)/, '($1) $2');
+                value = value.replace(/(\d{4,5})(\d{4})$/, '$1-$2');
+            }
+            
+            e.target.value = value;
+        });
+    }
+});
+</script>
+{% endblock %}
