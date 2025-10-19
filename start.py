@@ -7,48 +7,64 @@ import os
 import sys
 import logging
 
-# Configurar logging
-logging.basicConfig(level=logging.INFO)
+# Configurar logging básico
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
 logger = logging.getLogger(__name__)
 
-# Adicionar o diretório do projeto ao Python path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-try:
-    logger.info("🔧 Importando módulos...")
-    from app import app, init_db
-    
-    # Inicializar banco de dados
-    logger.info("🔧 Inicializando banco de dados...")
-    init_db()
-    logger.info("✅ Banco de dados inicializado!")
-    
-    if __name__ == "__main__":
-        # Configurações para produção
+def main():
+    """Função principal de inicialização"""
+    try:
+        logger.info("� Iniciando ÂMAGO Aromas...")
+        
+        # Informações do ambiente
+        logger.info(f"Python: {sys.version}")
+        logger.info(f"Diretório: {os.getcwd()}")
+        logger.info(f"Porta: {os.environ.get('PORT', '5000')}")
+        
+        # Verificar se os arquivos essenciais existem
+        required_files = ['app.py', 'templates', 'static']
+        for file in required_files:
+            if os.path.exists(file):
+                logger.info(f"✅ {file} encontrado")
+            else:
+                logger.error(f"❌ {file} não encontrado")
+        
+        # Importar a aplicação
+        logger.info("📦 Importando aplicação...")
+        from app import app, init_db
+        
+        # Inicializar banco de dados
+        logger.info("�️ Configurando banco de dados...")
+        init_db()
+        
+        # Configurar servidor
         port = int(os.environ.get('PORT', 5000))
-        debug = os.environ.get('FLASK_ENV') != 'production'
+        logger.info(f"🌐 Servidor configurado na porta {port}")
         
-        logger.info(f"🚀 Iniciando Amago - Cheiros com Amor")
-        logger.info(f"🌐 Porta: {port}")
-        logger.info(f"🔧 Debug: {debug}")
-        logger.info(f"🔧 Environment: {os.environ.get('FLASK_ENV', 'development')}")
-        
-        # Configurações do Flask para produção
-        app.config['DEBUG'] = debug
-        app.config['ENV'] = 'production' if not debug else 'development'
-        
+        # Iniciar aplicação
         app.run(
             host='0.0.0.0',
             port=port,
-            debug=debug,
+            debug=False,
             threaded=True
         )
         
-except ImportError as e:
-    logger.error(f"❌ Erro de importação: {e}")
-    sys.exit(1)
-except Exception as e:
-    logger.error(f"❌ Erro ao inicializar aplicação: {e}")
-    import traceback
-    traceback.print_exc()
-    sys.exit(1)
+    except ImportError as e:
+        logger.error(f"❌ Erro de importação: {e}")
+        logger.error("Arquivos Python disponíveis:")
+        for file in os.listdir('.'):
+            if file.endswith('.py'):
+                logger.error(f"  - {file}")
+        sys.exit(1)
+        
+    except Exception as e:
+        logger.error(f"❌ Erro crítico: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()

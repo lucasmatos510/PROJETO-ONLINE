@@ -206,28 +206,41 @@ def get_carrinho_count():
 @app.route('/')
 def index():
     """Página inicial com produtos em destaque"""
-    conn = get_db_connection()
-    
-    # Produtos em destaque
-    produtos_destaque = conn.execute('''
-        SELECT p.*, c.nome as categoria_nome
-        FROM produtos p
-        JOIN categorias c ON p.categoria_id = c.id
-        WHERE p.destaque = 1 AND p.ativo = 1
-        ORDER BY p.criado_em DESC
-        LIMIT 6
-    ''').fetchall()
-    
-    # Categorias principais
-    categorias = conn.execute('''
-        SELECT * FROM categorias WHERE ativa = 1 ORDER BY nome
-    ''').fetchall()
-    
-    conn.close()
-    
-    return render_template('index.html', 
-                         produtos=produtos_destaque, 
-                         categorias=categorias)
+    try:
+        conn = get_db_connection()
+        
+        # Produtos em destaque
+        produtos_destaque = conn.execute('''
+            SELECT p.*, c.nome as categoria_nome
+            FROM produtos p
+            JOIN categorias c ON p.categoria_id = c.id
+            WHERE p.destaque = 1 AND p.ativo = 1
+            ORDER BY p.criado_em DESC
+            LIMIT 6
+        ''').fetchall()
+        
+        # Categorias principais
+        categorias = conn.execute('''
+            SELECT * FROM categorias WHERE ativa = 1 ORDER BY nome
+        ''').fetchall()
+        
+        conn.close()
+        
+        return render_template('index.html', 
+                             produtos=produtos_destaque, 
+                             categorias=categorias)
+                             
+    except Exception as e:
+        print(f"❌ Erro na rota index: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        # Tentar retornar página básica sem dados do banco
+        try:
+            return render_template('index.html', produtos=[], categorias=[])
+        except Exception as e2:
+            print(f"❌ Erro crítico no template: {e2}")
+            return f"<h1>ÂMAGO Aromas</h1><p>Site em manutenção. Erro: {str(e)}</p>"
 
 @app.route('/catalogo')
 @app.route('/catalogo/<int:categoria_id>')
