@@ -17,136 +17,165 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'amago_secret_key_2025')
 
 # Configuração do banco de dados
-DATABASE = 'amago.db'
+DATABASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'amago.db')
+
+# Handler de erros
+@app.errorhandler(404)
+def page_not_found(e):
+    return render_template('error.html', erro="Página não encontrada", codigo=404), 404
+
+@app.errorhandler(500)
+def internal_error(e):
+    return render_template('error.html', erro="Erro interno do servidor", codigo=500), 500
 
 def get_db_connection():
     """Conecta ao banco de dados SQLite"""
-    conn = sqlite3.connect(DATABASE)
-    conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        conn = sqlite3.connect(DATABASE)
+        conn.row_factory = sqlite3.Row
+        return conn
+    except Exception as e:
+        print(f"Erro ao conectar com banco: {e}")
+        raise
 
 def init_db():
     """Inicializa o banco de dados com todas as tabelas"""
-    conn = get_db_connection()
-    
-    # Tabela de usuários
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS usuarios (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            senha TEXT NOT NULL,
-            telefone TEXT,
-            endereco TEXT,
-            cidade TEXT,
-            cep TEXT,
-            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    ''')
-    
-    # Tabela de categorias
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS categorias (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            descricao TEXT,
-            icone TEXT,
-            ativa BOOLEAN DEFAULT 1
-        )
-    ''')
-    
-    # Tabela de produtos
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS produtos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            descricao TEXT,
-            preco REAL NOT NULL,
-            categoria_id INTEGER,
-            imagem TEXT,
-            estoque INTEGER DEFAULT 0,
-            ativo BOOLEAN DEFAULT 1,
-            destaque BOOLEAN DEFAULT 0,
-            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (categoria_id) REFERENCES categorias (id)
-        )
-    ''')
-    
-    # Tabela de carrinho
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS carrinho (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            usuario_id INTEGER,
-            produto_id INTEGER,
-            quantidade INTEGER DEFAULT 1,
-            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (usuario_id) REFERENCES usuarios (id),
-            FOREIGN KEY (produto_id) REFERENCES produtos (id)
-        )
-    ''')
-    
-    # Tabela de pedidos
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS pedidos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            usuario_id INTEGER,
-            total REAL NOT NULL,
-            status TEXT DEFAULT 'pendente',
-            forma_pagamento TEXT,
-            endereco_entrega TEXT,
-            criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
-        )
-    ''')
-    
-    # Tabela de itens do pedido
-    conn.execute('''
-        CREATE TABLE IF NOT EXISTS itens_pedido (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            pedido_id INTEGER,
-            produto_id INTEGER,
-            quantidade INTEGER,
-            preco_unitario REAL,
-            FOREIGN KEY (pedido_id) REFERENCES pedidos (id),
-            FOREIGN KEY (produto_id) REFERENCES produtos (id)
-        )
-    ''')
-    
-    # Inserir categorias padrão
-    categorias_padrao = [
-        ('Kits para Carros', 'Aromas especiais para deixar seu carro sempre perfumado', 'fas fa-car'),
-        ('Kits para Quartos', 'Fragrâncias relaxantes para seu ambiente íntimo', 'fas fa-bed'),
-        ('Difusores', 'Difusores elétricos e por varetas para todos os ambientes', 'fas fa-wind'),
-        ('Aromas Corporativos', 'Soluções profissionais para empresas e escritórios', 'fas fa-building'),
-        ('Velas Aromáticas', 'Velas especiais com fragrâncias exclusivas', 'fas fa-fire'),
-        ('Óleos Essenciais', 'Óleos puros para aromaterapia e bem-estar', 'fas fa-tint')
-    ]
-    
-    for nome, desc, icone in categorias_padrao:
+    try:
+        print("Criando banco de dados...")
+        
+        # Certificar que o diretório existe
+        db_dir = os.path.dirname(DATABASE)
+        if db_dir and not os.path.exists(db_dir):
+            os.makedirs(db_dir)
+        
+        conn = get_db_connection()
+        
+        # Tabela de usuários
         conn.execute('''
-            INSERT OR IGNORE INTO categorias (nome, descricao, icone)
-            VALUES (?, ?, ?)
-        ''', (nome, desc, icone))
-    
-    # Inserir produtos de exemplo
-    produtos_exemplo = [
-        ('Difusor de Essências Silvestre 250ml', 'Fragrância natural e relaxante com notas de eucalipto', 89.90, 3, 'difusor-silvestre-250ml.jpg', 25, 1, 1),
-        ('Difusor de Essências Amane 250ml', 'Aroma sofisticado com toques florais e amadeirados', 89.90, 3, 'difusor-amane-250ml.jpg', 30, 1, 1),
-        ('Kit Difusor Coleção Fascínio', 'Kit completo com difusor e essência exclusiva', 129.90, 1, 'kit-difusor-fascinio.jpg', 15, 1, 1),
-        ('Difusor de Essências Terra Madre 350ml', 'Fragrância envolvente com notas terrosas', 119.90, 3, 'difusor-terra-madre.jpg', 20, 1, 1),
-        ('Difusor de Essências Vanilla Noir 100ml', 'Baunilha sofisticada com notas amadeiradas', 65.90, 3, 'difusor-vanilla-noir.jpg', 18, 1, 1),
-        ('Essência para Difusor Refil 210ml', 'Refil de essência concentrada - várias fragrâncias', 45.90, 6, 'essencia-refil-210ml.jpg', 35, 1, 1)
-    ]
-    
-    for nome, desc, preco, cat_id, img, estoque, ativo, destaque in produtos_exemplo:
+            CREATE TABLE IF NOT EXISTS usuarios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                senha TEXT NOT NULL,
+                telefone TEXT,
+                endereco TEXT,
+                cidade TEXT,
+                cep TEXT,
+                criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        
+        # Tabela de categorias
         conn.execute('''
-            INSERT OR IGNORE INTO produtos (nome, descricao, preco, categoria_id, imagem, estoque, ativo, destaque)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ''', (nome, desc, preco, cat_id, img, estoque, ativo, destaque))
-    
-    conn.commit()
-    conn.close()
-    print("✅ Banco de dados inicializado com sucesso!")
+            CREATE TABLE IF NOT EXISTS categorias (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                descricao TEXT,
+                icone TEXT,
+                ativa BOOLEAN DEFAULT 1
+            )
+        ''')
+        
+        # Tabela de produtos
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS produtos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome TEXT NOT NULL,
+                descricao TEXT,
+                preco REAL NOT NULL,
+                categoria_id INTEGER,
+                imagem TEXT,
+                estoque INTEGER DEFAULT 0,
+                ativo BOOLEAN DEFAULT 1,
+                destaque BOOLEAN DEFAULT 0,
+                criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (categoria_id) REFERENCES categorias (id)
+            )
+        ''')
+        
+        # Tabela de carrinho
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS carrinho (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                usuario_id INTEGER,
+                produto_id INTEGER,
+                quantidade INTEGER DEFAULT 1,
+                criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (usuario_id) REFERENCES usuarios (id),
+                FOREIGN KEY (produto_id) REFERENCES produtos (id)
+            )
+        ''')
+        
+        # Tabela de pedidos
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS pedidos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                usuario_id INTEGER,
+                total REAL NOT NULL,
+                status TEXT DEFAULT 'pendente',
+                forma_pagamento TEXT,
+                endereco_entrega TEXT,
+                criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+            )
+        ''')
+        
+        # Tabela de itens do pedido
+        conn.execute('''
+            CREATE TABLE IF NOT EXISTS itens_pedido (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                pedido_id INTEGER,
+                produto_id INTEGER,
+                quantidade INTEGER,
+                preco_unitario REAL,
+                FOREIGN KEY (pedido_id) REFERENCES pedidos (id),
+                FOREIGN KEY (produto_id) REFERENCES produtos (id)
+            )
+        ''')
+        
+        # Inserir dados básicos apenas se as tabelas estão vazias
+        categorias_count = conn.execute('SELECT COUNT(*) FROM categorias').fetchone()[0]
+        
+        if categorias_count == 0:
+            # Inserir categorias padrão
+            categorias_padrao = [
+                ('Kits para Carros', 'Aromas especiais para deixar seu carro sempre perfumado', 'fas fa-car'),
+                ('Kits para Quartos', 'Fragrâncias relaxantes para seu ambiente íntimo', 'fas fa-bed'),
+                ('Difusores', 'Difusores elétricos e por varetas para todos os ambientes', 'fas fa-wind'),
+                ('Aromas Corporativos', 'Soluções profissionais para empresas e escritórios', 'fas fa-building'),
+                ('Velas Aromáticas', 'Velas especiais com fragrâncias exclusivas', 'fas fa-fire'),
+                ('Óleos Essenciais', 'Óleos puros para aromaterapia e bem-estar', 'fas fa-tint')
+            ]
+            
+            for nome, desc, icone in categorias_padrao:
+                conn.execute('''
+                    INSERT OR IGNORE INTO categorias (nome, descricao, icone)
+                    VALUES (?, ?, ?)
+                ''', (nome, desc, icone))
+            
+            # Inserir produtos de exemplo
+            produtos_exemplo = [
+                ('Difusor de Essências Silvestre 250ml', 'Fragrância natural e relaxante com notas de eucalipto', 89.90, 3, 'difusor-silvestre-250ml.jpg', 25, 1, 1),
+                ('Difusor de Essências Amane 250ml', 'Aroma sofisticado com toques florais e amadeirados', 89.90, 3, 'difusor-amane-250ml.jpg', 30, 1, 1),
+                ('Kit Difusor Coleção Fascínio', 'Kit completo com difusor e essência exclusiva', 129.90, 1, 'kit-difusor-fascinio.jpg', 15, 1, 1),
+                ('Difusor de Essências Terra Madre 350ml', 'Fragrância envolvente com notas terrosas', 119.90, 3, 'difusor-terra-madre.jpg', 20, 1, 1),
+                ('Difusor de Essências Vanilla Noir 100ml', 'Baunilha sofisticada com notas amadeiradas', 65.90, 3, 'difusor-vanilla-noir.jpg', 18, 1, 1),
+                ('Essência para Difusor Refil 210ml', 'Refil de essência concentrada - várias fragrâncias', 45.90, 6, 'essencia-refil-210ml.jpg', 35, 1, 1)
+            ]
+            
+            for nome, desc, preco, cat_id, img, estoque, ativo, destaque in produtos_exemplo:
+                conn.execute('''
+                    INSERT OR IGNORE INTO produtos (nome, descricao, preco, categoria_id, imagem, estoque, ativo, destaque)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ''', (nome, desc, preco, cat_id, img, estoque, ativo, destaque))
+        
+        conn.commit()
+        conn.close()
+        print("✅ Banco de dados inicializado com sucesso!")
+        
+    except Exception as e:
+        print(f"❌ Erro ao inicializar banco: {e}")
+        raise
 
 @app.context_processor
 def inject_globals():
