@@ -1,0 +1,247 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ 'Editar' if produto else 'Novo' }} Produto - Admin ÂMAGO{% endblock %}
+
+{% block page_title %}{{ 'Editar' if produto else 'Novo' }} Produto{% endblock %}
+{% block page_subtitle %}{{ 'Atualize as informações do produto' if produto else 'Adicione um novo produto ao catálogo' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="admin-form">
+            <form method="POST" enctype="multipart/form-data">
+                <div class="row">
+                    <!-- Nome do Produto -->
+                    <div class="col-md-8 mb-3">
+                        <label for="nome" class="form-label">Nome do Produto *</label>
+                        <input type="text" class="form-control" id="nome" name="nome" 
+                               value="{{ produto.nome if produto else '' }}" required
+                               placeholder="Ex: Difusor de Essências Lavanda 250ml">
+                        <div class="form-text">Nome que aparecerá no site para os clientes</div>
+                    </div>
+                    
+                    <!-- Preço -->
+                    <div class="col-md-4 mb-3">
+                        <label for="preco" class="form-label">Preço (R$) *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input type="number" class="form-control" id="preco" name="preco" 
+                                   value="{{ produto.preco if produto else '' }}" 
+                                   step="0.01" min="0" required
+                                   placeholder="89.90">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Descrição -->
+                <div class="mb-3">
+                    <label for="descricao" class="form-label">Descrição</label>
+                    <textarea class="form-control" id="descricao" name="descricao" rows="4"
+                              placeholder="Descreva as características, benefícios e diferenciais do produto...">{{ produto.descricao if produto else '' }}</textarea>
+                    <div class="form-text">Descrição detalhada que ajudará os clientes a conhecer o produto</div>
+                </div>
+                
+                <div class="row">
+                    <!-- Categoria -->
+                    <div class="col-md-6 mb-3">
+                        <label for="categoria_id" class="form-label">Categoria *</label>
+                        <select class="form-select" id="categoria_id" name="categoria_id" required>
+                            <option value="">Selecione uma categoria</option>
+                            {% for categoria in categorias %}
+                                <option value="{{ categoria.id }}" 
+                                        {% if produto and produto.categoria_id == categoria.id %}selected{% endif %}>
+                                    {{ categoria.nome }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            <a href="{{ url_for('admin_categoria_nova') }}" target="_blank">
+                                <i class="fas fa-plus"></i> Criar nova categoria
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Estoque -->
+                    <div class="col-md-6 mb-3">
+                        <label for="estoque" class="form-label">Estoque</label>
+                        <input type="number" class="form-control" id="estoque" name="estoque" 
+                               value="{{ produto.estoque if produto else '0' }}" 
+                               min="0" placeholder="25">
+                        <div class="form-text">Quantidade disponível para venda</div>
+                    </div>
+                </div>
+                
+                <!-- Configurações Avançadas -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-cog me-2"></i>
+                            Configurações Avançadas
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="destaque" name="destaque"
+                                           {% if produto and produto.destaque %}checked{% endif %}>
+                                    <label class="form-check-label" for="destaque">
+                                        <i class="fas fa-star text-warning me-1"></i>
+                                        Produto em Destaque
+                                    </label>
+                                    <div class="form-text">Aparecerá na página inicial</div>
+                                </div>
+                            </div>
+                            
+                            {% if produto %}
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="ativo" name="ativo"
+                                           {% if produto.ativo %}checked{% endif %}>
+                                    <label class="form-check-label" for="ativo">
+                                        <i class="fas fa-toggle-on text-success me-1"></i>
+                                        Produto Ativo
+                                    </label>
+                                    <div class="form-text">Visível no site para compra</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Ações -->
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('admin_produtos') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Voltar
+                    </a>
+                    
+                    <div>
+                        {% if produto %}
+                            <button type="button" class="btn btn-outline-info me-2" 
+                                    onclick="window.open('{{ url_for('produto_detalhes', produto_id=produto.id) }}', '_blank')">
+                                <i class="fas fa-eye me-1"></i>
+                                Ver no Site
+                            </button>
+                        {% endif %}
+                        
+                        <button type="submit" class="btn btn-admin">
+                            <i class="fas fa-save me-2"></i>
+                            {{ 'Atualizar Produto' if produto else 'Criar Produto' }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Preview Card -->
+    <div class="col-lg-4">
+        <div class="admin-form sticky-top">
+            <h6 class="mb-3">
+                <i class="fas fa-eye me-2"></i>
+                Preview do Produto
+            </h6>
+            
+            <div class="card" id="previewCard">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="badge bg-secondary">Preview</span>
+                        <span id="previewDestaque" class="badge bg-warning" style="display: none;">
+                            <i class="fas fa-star"></i> Destaque
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h6 class="card-title" id="previewNome">Nome do Produto</h6>
+                    <p class="card-text text-muted" id="previewDescricao">Descrição do produto aparecerá aqui...</p>
+                    <p class="card-text">
+                        <span class="badge bg-primary" id="previewCategoria">Categoria</span>
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="h5 text-success mb-0" id="previewPreco">R$ 0,00</span>
+                        <small class="text-muted">
+                            Estoque: <span id="previewEstoque">0</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <h6>Dicas:</h6>
+                <ul class="small text-muted">
+                    <li>Use nomes descritivos e específicos</li>
+                    <li>Inclua tamanho/volume quando aplicável</li>
+                    <li>Descrições ajudam na decisão de compra</li>
+                    <li>Produtos em destaque aparecem na home</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Preview em tempo real
+    function updatePreview() {
+        const nome = document.getElementById('nome').value || 'Nome do Produto';
+        const descricao = document.getElementById('descricao').value || 'Descrição do produto aparecerá aqui...';
+        const preco = document.getElementById('preco').value || '0';
+        const estoque = document.getElementById('estoque').value || '0';
+        const destaque = document.getElementById('destaque').checked;
+        const categoriaSelect = document.getElementById('categoria_id');
+        const categoria = categoriaSelect.options[categoriaSelect.selectedIndex].text || 'Categoria';
+        
+        document.getElementById('previewNome').textContent = nome;
+        document.getElementById('previewDescricao').textContent = descricao;
+        document.getElementById('previewPreco').textContent = `R$ ${parseFloat(preco).toFixed(2).replace('.', ',')}`;
+        document.getElementById('previewEstoque').textContent = estoque;
+        document.getElementById('previewCategoria').textContent = categoria;
+        
+        const destaqueElement = document.getElementById('previewDestaque');
+        if (destaque) {
+            destaqueElement.style.display = 'inline-block';
+        } else {
+            destaqueElement.style.display = 'none';
+        }
+    }
+    
+    // Event listeners para atualização em tempo real
+    document.getElementById('nome').addEventListener('input', updatePreview);
+    document.getElementById('descricao').addEventListener('input', updatePreview);
+    document.getElementById('preco').addEventListener('input', updatePreview);
+    document.getElementById('estoque').addEventListener('input', updatePreview);
+    document.getElementById('categoria_id').addEventListener('change', updatePreview);
+    document.getElementById('destaque').addEventListener('change', updatePreview);
+    
+    // Preview inicial
+    document.addEventListener('DOMContentLoaded', updatePreview);
+    
+    // Validação do formulário
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const nome = document.getElementById('nome').value.trim();
+        const preco = document.getElementById('preco').value;
+        const categoria = document.getElementById('categoria_id').value;
+        
+        if (!nome) {
+            alert('Por favor, informe o nome do produto.');
+            e.preventDefault();
+            return;
+        }
+        
+        if (!preco || preco <= 0) {
+            alert('Por favor, informe um preço válido.');
+            e.preventDefault();
+            return;
+        }
+        
+        if (!categoria) {
+            alert('Por favor, selecione uma categoria.');
+            e.preventDefault();
+            return;
+        }
+    });
+</script>
+{% endblock %}

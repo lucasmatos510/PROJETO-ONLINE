@@ -65,6 +65,14 @@
                             </a>
                             <ul class="dropdown-menu">
                                 <li><a href="{{ url_for('perfil') }}">Meu Perfil</a></li>
+                                <!-- Admin link (apenas para administradores) -->
+                                {% if session.usuario_id and is_admin() %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a href="{{ url_for('admin_dashboard') }}" class="admin-link">
+                                        <i class="fas fa-cog me-1"></i> Painel Admin
+                                    </a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
                                 <li><a href="{{ url_for('logout') }}">Sair</a></li>
                             </ul>
                         </div>

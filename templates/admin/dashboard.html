@@ -1,0 +1,196 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Dashboard - Admin ÂMAGO{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Visão geral do seu e-commerce{% endblock %}
+
+{% block content %}
+<!-- Estatísticas Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                        Total de Produtos
+                    </div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ total_produtos }}</div>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-box fa-2x" style="color: #8B4513;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                        Usuários Cadastrados
+                    </div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ total_usuarios }}</div>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-users fa-2x" style="color: #D2B48C;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                        Total de Pedidos
+                    </div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">{{ total_pedidos }}</div>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-shopping-cart fa-2x" style="color: #8B4513;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stats-card">
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">
+                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                        Total de Vendas
+                    </div>
+                    <div class="h4 mb-0 font-weight-bold text-gray-800">R$ {{ "%.2f"|format(total_vendas) }}</div>
+                </div>
+                <div class="col-auto">
+                    <i class="fas fa-dollar-sign fa-2x" style="color: #D2B48C;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions Row -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="stats-card">
+            <h5 class="mb-3">
+                <i class="fas fa-rocket me-2"></i>
+                Ações Rápidas
+            </h5>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <a href="{{ url_for('admin_produto_novo') }}" class="btn btn-admin w-100">
+                        <i class="fas fa-plus me-2"></i>
+                        Novo Produto
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{{ url_for('admin_categoria_nova') }}" class="btn btn-admin w-100">
+                        <i class="fas fa-tag me-2"></i>
+                        Nova Categoria
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{{ url_for('admin_produtos') }}" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-list me-2"></i>
+                        Ver Produtos
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="{{ url_for('index') }}" target="_blank" class="btn btn-outline-secondary w-100">
+                        <i class="fas fa-external-link-alt me-2"></i>
+                        Ver Site
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Produtos Mais Vendidos -->
+{% if produtos_vendidos %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="stats-card">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-bar me-2"></i>
+                Produtos Mais Vendidos
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th class="text-center">Vendidos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for produto in produtos_vendidos %}
+                        <tr>
+                            <td>{{ produto.nome }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-primary">{{ produto.total_vendido }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="stats-card">
+            <h5 class="mb-3">
+                <i class="fas fa-info-circle me-2"></i>
+                Informações do Sistema
+            </h5>
+            <div class="row">
+                <div class="col-12 mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Status do Sistema:</span>
+                        <span class="badge bg-success">Online</span>
+                    </div>
+                </div>
+                <div class="col-12 mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Última Atualização:</span>
+                        <span class="text-muted">{{ moment().format('DD/MM/YYYY HH:mm') if moment else 'Agora' }}</span>
+                    </div>
+                </div>
+                <div class="col-12 mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>Versão:</span>
+                        <span class="text-muted">ÂMAGO v1.0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <hr>
+            
+            <div class="text-center">
+                <p class="text-muted mb-2">Precisa de ajuda?</p>
+                <button class="btn btn-outline-primary btn-sm" onclick="alert('Entre em contato: admin@amagoaromas.com')">
+                    <i class="fas fa-question-circle me-1"></i>
+                    Suporte Técnico
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Atualizar a cada 30 segundos as estatísticas
+    setInterval(() => {
+        console.log('Atualizando estatísticas...');
+        // Aqui você pode implementar AJAX para atualizar automaticamente
+    }, 30000);
+</script>
+{% endblock %}

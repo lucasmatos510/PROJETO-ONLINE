@@ -1,0 +1,234 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Categorias - Admin ÂMAGO{% endblock %}
+
+{% block page_title %}Gerenciar Categorias{% endblock %}
+{% block page_subtitle %}Organize seus produtos em categorias{% endblock %}
+
+{% block content %}
+<!-- Actions Header -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <a href="{{ url_for('admin_categoria_nova') }}" class="btn btn-admin">
+            <i class="fas fa-plus me-2"></i>
+            Nova Categoria
+        </a>
+    </div>
+</div>
+
+<!-- Categories Grid -->
+<div class="row">
+    {% for categoria in categorias %}
+    <div class="col-xl-4 col-lg-6 mb-4">
+        <div class="stats-card h-100">
+            <div class="d-flex align-items-start justify-content-between mb-3">
+                <div class="flex-grow-1">
+                    <h6 class="mb-2">
+                        <i class="{{ categoria.icone }} me-2" style="color: #8B4513;"></i>
+                        {{ categoria.nome }}
+                    </h6>
+                    <p class="text-muted mb-0 small">{{ categoria.descricao or 'Sem descrição' }}</p>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" 
+                            data-bs-toggle="dropdown">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item" href="{{ url_for('catalogo', categoria_id=categoria.id) }}" target="_blank">
+                                <i class="fas fa-eye me-2"></i>Ver no Site
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="#" onclick="editarCategoria({{ categoria.id }}, '{{ categoria.nome }}', '{{ categoria.descricao }}', '{{ categoria.icone }}')">
+                                <i class="fas fa-edit me-2"></i>Editar
+                            </a>
+                        </li>
+                        {% if categoria.total_produtos == 0 %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-danger" href="#" onclick="confirmarDelete({{ categoria.id }}, '{{ categoria.nome }}')">
+                                <i class="fas fa-trash me-2"></i>Deletar
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="row text-center">
+                <div class="col-6">
+                    <div class="border-end">
+                        <div class="h4 mb-0" style="color: #8B4513;">{{ categoria.total_produtos }}</div>
+                        <small class="text-muted">Produtos</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="h4 mb-0" style="color: #D2B48C;">
+                        {% if categoria.ativa %}
+                            <i class="fas fa-check-circle text-success"></i>
+                        {% else %}
+                            <i class="fas fa-times-circle text-danger"></i>
+                        {% endif %}
+                    </div>
+                    <small class="text-muted">Status</small>
+                </div>
+            </div>
+            
+            {% if categoria.total_produtos > 0 %}
+            <div class="mt-3">
+                <a href="{{ url_for('admin_produtos') }}?categoria={{ categoria.id }}" 
+                   class="btn btn-outline-primary btn-sm w-100">
+                    <i class="fas fa-list me-1"></i>
+                    Ver Produtos ({{ categoria.total_produtos }})
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="fas fa-tags fa-4x text-muted mb-3"></i>
+            <h4>Nenhuma categoria encontrada</h4>
+            <p class="text-muted">Crie suas primeiras categorias para organizar os produtos</p>
+            <a href="{{ url_for('admin_categoria_nova') }}" class="btn btn-admin">
+                <i class="fas fa-plus me-2"></i>
+                Criar Primeira Categoria
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal Editar Categoria -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit me-2"></i>
+                    Editar Categoria
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editForm" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editNome" class="form-label">Nome da Categoria</label>
+                        <input type="text" class="form-control" id="editNome" name="nome" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editDescricao" class="form-label">Descrição</label>
+                        <textarea class="form-control" id="editDescricao" name="descricao" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editIcone" class="form-label">Ícone (FontAwesome)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i id="iconPreview" class="fas fa-tag"></i>
+                            </span>
+                            <input type="text" class="form-control" id="editIcone" name="icone" 
+                                   placeholder="fas fa-tag" value="fas fa-tag">
+                        </div>
+                        <div class="form-text">
+                            Exemplos: fas fa-car, fas fa-bed, fas fa-wind, fas fa-fire
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-admin">
+                        <i class="fas fa-save me-1"></i>
+                        Salvar Alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Delete -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                    Confirmar Exclusão
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Tem certeza que deseja deletar a categoria <strong id="categoriaNome"></strong>?</p>
+                <p class="text-danger small">
+                    <i class="fas fa-warning me-1"></i>
+                    Esta ação não pode ser desfeita!
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form id="deleteForm" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>
+                        Deletar Categoria
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Editar categoria
+    function editarCategoria(id, nome, descricao, icone) {
+        document.getElementById('editNome').value = nome;
+        document.getElementById('editDescricao').value = descricao;
+        document.getElementById('editIcone').value = icone;
+        document.getElementById('editForm').action = `/admin/categorias/${id}/editar`;
+        
+        // Atualizar preview do ícone
+        updateIconPreview();
+        
+        const modal = new bootstrap.Modal(document.getElementById('editModal'));
+        modal.show();
+    }
+    
+    // Confirmar delete
+    function confirmarDelete(categoriaId, categoriaNome) {
+        document.getElementById('categoriaNome').textContent = categoriaNome;
+        document.getElementById('deleteForm').action = `/admin/categorias/${categoriaId}/deletar`;
+        
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+    
+    // Preview do ícone
+    function updateIconPreview() {
+        const icone = document.getElementById('editIcone').value;
+        const preview = document.getElementById('iconPreview');
+        
+        // Remover classes antigas
+        preview.className = '';
+        
+        // Adicionar novas classes
+        if (icone.trim()) {
+            preview.className = icone;
+        } else {
+            preview.className = 'fas fa-tag';
+        }
+    }
+    
+    // Event listener para preview do ícone
+    document.getElementById('editIcone').addEventListener('input', updateIconPreview);
+    
+    // Adicionar rotas para editar e deletar categorias no backend (não implementadas ainda)
+    // Isso será feito em seguida...
+</script>
+{% endblock %}

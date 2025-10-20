@@ -61,6 +61,7 @@ def init_db():
                 endereco TEXT,
                 cidade TEXT,
                 cep TEXT,
+                is_admin BOOLEAN DEFAULT 0,
                 criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
@@ -182,7 +183,8 @@ def inject_globals():
     """Injeta variáveis globais nos templates"""
     return {
         'session': session,
-        'carrinho_count': get_carrinho_count()
+        'carrinho_count': get_carrinho_count(),
+        'is_admin': is_admin
     }
 
 def hash_password(password):
@@ -201,6 +203,31 @@ def get_carrinho_count():
     conn.close()
     
     return count or 0
+
+def is_admin():
+    """Verifica se o usuário logado é administrador"""
+    if 'usuario_id' not in session:
+        return False
+    
+    conn = get_db_connection()
+    usuario = conn.execute('''
+        SELECT is_admin FROM usuarios WHERE id = ?
+    ''', (session['usuario_id'],)).fetchone()
+    conn.close()
+    
+    return usuario and usuario['is_admin']
+
+def admin_required(f):
+    """Decorator para rotas que requerem acesso de administrador"""
+    from functools import wraps
+    
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not is_admin():
+            flash('Acesso negado! Você precisa ser administrador.', 'error')
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
 
 # ROTAS PRINCIPAIS
 @app.route('/')
@@ -670,6 +697,247 @@ def sobre():
 def horarios():
     """Página de horários de funcionamento"""
     return render_template('horarios.html')
+
+# ROTAS ADMINISTRATIVAS
+@app.route('/admin')
+@admin_required
+def admin_dashboard():
+    """Dashboard administrativo"""
+    conn = get_db_connection()
+    
+    # Estatísticas básicas
+    total_produtos = conn.execute('SELECT COUNT(*) FROM produtos').fetchone()[0]
+    total_usuarios = conn.execute('SELECT COUNT(*) FROM usuarios WHERE is_admin = 0').fetchone()[0]
+    total_pedidos = conn.execute('SELECT COUNT(*) FROM pedidos').fetchone()[0]
+    total_vendas = conn.execute('SELECT COALESCE(SUM(total), 0) FROM pedidos').fetchone()[0]
+    
+    # Produtos mais vendidos
+    produtos_vendidos = conn.execute('''
+        SELECT p.nome, SUM(ip.quantidade) as total_vendido
+        FROM produtos p
+        JOIN itens_pedido ip ON p.id = ip.produto_id
+        GROUP BY p.id, p.nome
+        ORDER BY total_vendido DESC
+        LIMIT 5
+    ''').fetchall()
+    
+    conn.close()
+    
+    return render_template('admin/dashboard.html',
+                         total_produtos=total_produtos,
+                         total_usuarios=total_usuarios,
+                         total_pedidos=total_pedidos,
+                         total_vendas=total_vendas,
+                         produtos_vendidos=produtos_vendidos)
+
+@app.route('/admin/produtos')
+@admin_required
+def admin_produtos():
+    """Lista todos os produtos para administração"""
+    conn = get_db_connection()
+    
+    produtos = conn.execute('''
+        SELECT p.*, c.nome as categoria_nome
+        FROM produtos p
+        LEFT JOIN categorias c ON p.categoria_id = c.id
+        ORDER BY p.nome
+    ''').fetchall()
+    
+    conn.close()
+    
+    return render_template('admin/produtos.html', produtos=produtos)
+
+@app.route('/admin/produtos/novo', methods=['GET', 'POST'])
+@admin_required
+def admin_produto_novo():
+    """Criar novo produto"""
+    if request.method == 'POST':
+        nome = request.form['nome']
+        descricao = request.form['descricao']
+        preco = float(request.form['preco'])
+        categoria_id = int(request.form['categoria_id'])
+        estoque = int(request.form['estoque'])
+        destaque = 'destaque' in request.form
+        
+        conn = get_db_connection()
+        conn.execute('''
+            INSERT INTO produtos (nome, descricao, preco, categoria_id, estoque, destaque, ativo)
+            VALUES (?, ?, ?, ?, ?, ?, 1)
+        ''', (nome, descricao, preco, categoria_id, estoque, destaque))
+        conn.commit()
+        conn.close()
+        
+        flash('Produto criado com sucesso!', 'success')
+        return redirect(url_for('admin_produtos'))
+    
+    # GET - mostrar formulário
+    conn = get_db_connection()
+    categorias = conn.execute('SELECT * FROM categorias WHERE ativa = 1 ORDER BY nome').fetchall()
+    conn.close()
+    
+    return render_template('admin/produto_form.html', categorias=categorias, produto=None)
+
+@app.route('/admin/produtos/<int:produto_id>/editar', methods=['GET', 'POST'])
+@admin_required
+def admin_produto_editar(produto_id):
+    """Editar produto existente"""
+    conn = get_db_connection()
+    
+    if request.method == 'POST':
+        nome = request.form['nome']
+        descricao = request.form['descricao']
+        preco = float(request.form['preco'])
+        categoria_id = int(request.form['categoria_id'])
+        estoque = int(request.form['estoque'])
+        destaque = 'destaque' in request.form
+        ativo = 'ativo' in request.form
+        
+        conn.execute('''
+            UPDATE produtos SET nome = ?, descricao = ?, preco = ?, categoria_id = ?, 
+                              estoque = ?, destaque = ?, ativo = ?
+            WHERE id = ?
+        ''', (nome, descricao, preco, categoria_id, estoque, destaque, ativo, produto_id))
+        conn.commit()
+        conn.close()
+        
+        flash('Produto atualizado com sucesso!', 'success')
+        return redirect(url_for('admin_produtos'))
+    
+    # GET - mostrar formulário preenchido
+    produto = conn.execute('SELECT * FROM produtos WHERE id = ?', (produto_id,)).fetchone()
+    categorias = conn.execute('SELECT * FROM categorias WHERE ativa = 1 ORDER BY nome').fetchall()
+    conn.close()
+    
+    if not produto:
+        flash('Produto não encontrado!', 'error')
+        return redirect(url_for('admin_produtos'))
+    
+    return render_template('admin/produto_form.html', categorias=categorias, produto=produto)
+
+@app.route('/admin/produtos/<int:produto_id>/deletar', methods=['POST'])
+@admin_required
+def admin_produto_deletar(produto_id):
+    """Deletar produto"""
+    conn = get_db_connection()
+    conn.execute('DELETE FROM produtos WHERE id = ?', (produto_id,))
+    conn.commit()
+    conn.close()
+    
+    flash('Produto deletado com sucesso!', 'success')
+    return redirect(url_for('admin_produtos'))
+
+@app.route('/admin/categorias')
+@admin_required
+def admin_categorias():
+    """Gerenciar categorias"""
+    conn = get_db_connection()
+    categorias = conn.execute('''
+        SELECT c.*, COUNT(p.id) as total_produtos
+        FROM categorias c
+        LEFT JOIN produtos p ON c.id = p.categoria_id
+        GROUP BY c.id
+        ORDER BY c.nome
+    ''').fetchall()
+    conn.close()
+    
+    return render_template('admin/categorias.html', categorias=categorias)
+
+@app.route('/admin/categorias/nova', methods=['GET', 'POST'])
+@admin_required
+def admin_categoria_nova():
+    """Criar nova categoria"""
+    if request.method == 'POST':
+        nome = request.form['nome']
+        descricao = request.form['descricao']
+        icone = request.form['icone']
+        
+        conn = get_db_connection()
+        conn.execute('''
+            INSERT INTO categorias (nome, descricao, icone, ativa)
+            VALUES (?, ?, ?, 1)
+        ''', (nome, descricao, icone))
+        conn.commit()
+        conn.close()
+        
+        flash('Categoria criada com sucesso!', 'success')
+        return redirect(url_for('admin_categorias'))
+    
+    return render_template('admin/categoria_form.html', categoria=None)
+
+@app.route('/admin/categorias/<int:categoria_id>/editar', methods=['POST'])
+@admin_required
+def admin_categoria_editar(categoria_id):
+    """Editar categoria existente"""
+    nome = request.form['nome']
+    descricao = request.form['descricao']
+    icone = request.form['icone']
+    
+    conn = get_db_connection()
+    conn.execute('''
+        UPDATE categorias SET nome = ?, descricao = ?, icone = ?
+        WHERE id = ?
+    ''', (nome, descricao, icone, categoria_id))
+    conn.commit()
+    conn.close()
+    
+    flash('Categoria atualizada com sucesso!', 'success')
+    return redirect(url_for('admin_categorias'))
+
+@app.route('/admin/categorias/<int:categoria_id>/deletar', methods=['POST'])
+@admin_required
+def admin_categoria_deletar(categoria_id):
+    """Deletar categoria"""
+    conn = get_db_connection()
+    
+    # Verificar se há produtos nesta categoria
+    produtos_count = conn.execute('''
+        SELECT COUNT(*) FROM produtos WHERE categoria_id = ?
+    ''', (categoria_id,)).fetchone()[0]
+    
+    if produtos_count > 0:
+        flash(f'Não é possível deletar categoria com {produtos_count} produto(s) associado(s)!', 'error')
+    else:
+        conn.execute('DELETE FROM categorias WHERE id = ?', (categoria_id,))
+        conn.commit()
+        flash('Categoria deletada com sucesso!', 'success')
+    
+    conn.close()
+    return redirect(url_for('admin_categorias'))
+
+@app.route('/admin/criar-admin', methods=['GET', 'POST'])
+def criar_admin():
+    """Criar primeiro usuário administrador (apenas se não existir nenhum)"""
+    conn = get_db_connection()
+    admin_existente = conn.execute('SELECT COUNT(*) FROM usuarios WHERE is_admin = 1').fetchone()[0]
+    
+    if admin_existente > 0:
+        flash('Já existe um administrador cadastrado!', 'error')
+        return redirect(url_for('login'))
+    
+    if request.method == 'POST':
+        nome = request.form['nome']
+        email = request.form['email']
+        senha = hash_password(request.form['senha'])
+        
+        # Verificar se email já existe
+        usuario_existente = conn.execute('SELECT id FROM usuarios WHERE email = ?', (email,)).fetchone()
+        
+        if usuario_existente:
+            flash('Este email já está cadastrado!', 'error')
+        else:
+            # Criar admin
+            conn.execute('''
+                INSERT INTO usuarios (nome, email, senha, is_admin)
+                VALUES (?, ?, ?, 1)
+            ''', (nome, email, senha))
+            conn.commit()
+            
+            flash('Administrador criado com sucesso!', 'success')
+            conn.close()
+            return redirect(url_for('login'))
+    
+    conn.close()
+    return render_template('admin/criar_admin.html')
 
 if __name__ == '__main__':
     init_db()

@@ -1,0 +1,233 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ 'Editar' if categoria else 'Nova' }} Categoria - Admin ÂMAGO{% endblock %}
+
+{% block page_title %}{{ 'Editar' if categoria else 'Nova' }} Categoria{% endblock %}
+{% block page_subtitle %}{{ 'Atualize as informações da categoria' if categoria else 'Crie uma nova categoria para organizar produtos' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="admin-form">
+            <form method="POST">
+                <!-- Nome da Categoria -->
+                <div class="mb-3">
+                    <label for="nome" class="form-label">Nome da Categoria *</label>
+                    <input type="text" class="form-control" id="nome" name="nome" 
+                           value="{{ categoria.nome if categoria else '' }}" required
+                           placeholder="Ex: Difusores, Kits para Carros, Velas Aromáticas">
+                    <div class="form-text">Nome que aparecerá no menu de navegação</div>
+                </div>
+                
+                <!-- Descrição -->
+                <div class="mb-3">
+                    <label for="descricao" class="form-label">Descrição</label>
+                    <textarea class="form-control" id="descricao" name="descricao" rows="3"
+                              placeholder="Breve descrição sobre os produtos desta categoria...">{{ categoria.descricao if categoria else '' }}</textarea>
+                    <div class="form-text">Descrição que aparecerá na página da categoria</div>
+                </div>
+                
+                <!-- Ícone -->
+                <div class="mb-4">
+                    <label for="icone" class="form-label">Ícone (FontAwesome)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i id="iconPreview" class="{{ categoria.icone if categoria else 'fas fa-tag' }}"></i>
+                        </span>
+                        <input type="text" class="form-control" id="icone" name="icone" 
+                               value="{{ categoria.icone if categoria else 'fas fa-tag' }}"
+                               placeholder="fas fa-tag">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#iconModal">
+                            <i class="fas fa-search"></i> Escolher
+                        </button>
+                    </div>
+                    <div class="form-text">Ícone que representará a categoria no site</div>
+                </div>
+                
+                <!-- Ações -->
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('admin_categorias') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Voltar
+                    </a>
+                    
+                    <button type="submit" class="btn btn-admin">
+                        <i class="fas fa-save me-2"></i>
+                        {{ 'Atualizar Categoria' if categoria else 'Criar Categoria' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Preview -->
+    <div class="col-lg-4">
+        <div class="admin-form sticky-top">
+            <h6 class="mb-3">
+                <i class="fas fa-eye me-2"></i>
+                Preview da Categoria
+            </h6>
+            
+            <div class="card" id="previewCard">
+                <div class="card-header bg-light text-center">
+                    <i id="previewIcon" class="{{ categoria.icone if categoria else 'fas fa-tag' }} fa-2x mb-2" style="color: #8B4513;"></i>
+                    <h5 id="previewNome" class="mb-0">{{ categoria.nome if categoria else 'Nome da Categoria' }}</h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text text-muted" id="previewDescricao">
+                        {{ categoria.descricao if categoria and categoria.descricao else 'Descrição da categoria aparecerá aqui...' }}
+                    </p>
+                    <div class="text-center">
+                        <span class="badge bg-primary">Categoria</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <h6>Exemplos de Ícones:</h6>
+                <div class="row text-center">
+                    <div class="col-4 mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="setIcon('fas fa-car')">
+                            <i class="fas fa-car"></i><br>
+                            <small>Carros</small>
+                        </button>
+                    </div>
+                    <div class="col-4 mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="setIcon('fas fa-bed')">
+                            <i class="fas fa-bed"></i><br>
+                            <small>Quartos</small>
+                        </button>
+                    </div>
+                    <div class="col-4 mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="setIcon('fas fa-wind')">
+                            <i class="fas fa-wind"></i><br>
+                            <small>Difusores</small>
+                        </button>
+                    </div>
+                    <div class="col-4 mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="setIcon('fas fa-fire')">
+                            <i class="fas fa-fire"></i><br>
+                            <small>Velas</small>
+                        </button>
+                    </div>
+                    <div class="col-4 mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="setIcon('fas fa-tint')">
+                            <i class="fas fa-tint"></i><br>
+                            <small>Óleos</small>
+                        </button>
+                    </div>
+                    <div class="col-4 mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-100" onclick="setIcon('fas fa-building')">
+                            <i class="fas fa-building"></i><br>
+                            <small>Corporativo</small>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Ícones -->
+<div class="modal fade" id="iconModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-icons me-2"></i>
+                    Escolher Ícone
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row" id="iconGrid">
+                    <!-- Ícones serão carregados aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Lista de ícones populares
+    const popularIcons = [
+        'fas fa-car', 'fas fa-bed', 'fas fa-wind', 'fas fa-fire', 'fas fa-tint', 'fas fa-building',
+        'fas fa-heart', 'fas fa-home', 'fas fa-gift', 'fas fa-star', 'fas fa-leaf', 'fas fa-flower',
+        'fas fa-spa', 'fas fa-seedling', 'fas fa-tree', 'fas fa-sun', 'fas fa-moon', 'fas fa-cloud',
+        'fas fa-rainbow', 'fas fa-gem', 'fas fa-crown', 'fas fa-magic', 'fas fa-sparkles', 'fas fa-feather'
+    ];
+    
+    // Carregar grid de ícones
+    function loadIconGrid() {
+        const grid = document.getElementById('iconGrid');
+        grid.innerHTML = '';
+        
+        popularIcons.forEach(icon => {
+            const col = document.createElement('div');
+            col.className = 'col-2 mb-3 text-center';
+            col.innerHTML = `
+                <button type="button" class="btn btn-outline-secondary w-100" onclick="setIcon('${icon}')">
+                    <i class="${icon} fa-2x mb-1"></i><br>
+                    <small>${icon.replace('fas fa-', '')}</small>
+                </button>
+            `;
+            grid.appendChild(col);
+        });
+    }
+    
+    // Definir ícone
+    function setIcon(iconClass) {
+        document.getElementById('icone').value = iconClass;
+        updatePreview();
+        
+        // Fechar modal se estiver aberto
+        const modal = bootstrap.Modal.getInstance(document.getElementById('iconModal'));
+        if (modal) {
+            modal.hide();
+        }
+    }
+    
+    // Atualizar preview
+    function updatePreview() {
+        const nome = document.getElementById('nome').value || 'Nome da Categoria';
+        const descricao = document.getElementById('descricao').value || 'Descrição da categoria aparecerá aqui...';
+        const icone = document.getElementById('icone').value || 'fas fa-tag';
+        
+        document.getElementById('previewNome').textContent = nome;
+        document.getElementById('previewDescricao').textContent = descricao;
+        
+        // Atualizar ícones
+        const iconPreview = document.getElementById('iconPreview');
+        const previewIcon = document.getElementById('previewIcon');
+        
+        iconPreview.className = icone;
+        previewIcon.className = icone + ' fa-2x mb-2';
+        previewIcon.style.color = '#8B4513';
+    }
+    
+    // Event listeners
+    document.getElementById('nome').addEventListener('input', updatePreview);
+    document.getElementById('descricao').addEventListener('input', updatePreview);
+    document.getElementById('icone').addEventListener('input', updatePreview);
+    
+    // Carregar grid quando modal for aberto
+    document.getElementById('iconModal').addEventListener('show.bs.modal', loadIconGrid);
+    
+    // Preview inicial
+    document.addEventListener('DOMContentLoaded', updatePreview);
+    
+    // Validação do formulário
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const nome = document.getElementById('nome').value.trim();
+        
+        if (!nome) {
+            alert('Por favor, informe o nome da categoria.');
+            e.preventDefault();
+            return;
+        }
+    });
+</script>
+{% endblock %}
